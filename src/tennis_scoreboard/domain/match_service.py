@@ -23,7 +23,7 @@ class MatchService:
         self.session_factory: SessionFactory = session_factory
         self.active_matches: dict[UUID, Match] = {}
 
-    def new_match(self, uuid: UUID, player1_name: str, player2_name: str):
+    def new_match(self, uuid: UUID, player1_name: str, player2_name: str) -> None:
         try:
             with self.session_factory() as session:
                 repository = SQLAlchemyRepository(session)

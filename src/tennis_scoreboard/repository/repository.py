@@ -59,7 +59,7 @@ class SQLAlchemyRepository:
             .where(MatchORM.uuid == uuid)
         )
         match = self.session.scalar(stmt)
-        if match:
+        if match is not None:
             return self.match_to_model(match)
 
     def get_player(self, name: str) -> Player | None:

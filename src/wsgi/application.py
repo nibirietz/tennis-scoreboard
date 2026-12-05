@@ -4,6 +4,9 @@ from collections.abc import Callable, Iterable
 from pathlib import Path
 from urllib.parse import parse_qs
 
+from jinja2 import Environment, FileSystemLoader, select_autoescape
+
+from wsgi.exceptions import HTTPError
 from wsgi.response import Response
 from wsgi.router import Router
 
@@ -13,6 +16,10 @@ class Application:
         self.router: Router = router
         self.static_dir: Path = static_dir
         self.templates_dir: Path = templates_dir
+        self.templates = Environment(
+            loader=FileSystemLoader(templates_dir),
+            autoescape=select_autoescape(["html"]),
+        )
 
     def parse_query(self, environ: dict[str, object]) -> dict[str, list[object]]:
         raw_query_params: dict[str, list[object]] = parse_qs(
@@ -22,7 +29,7 @@ class Application:
 
     def send_response(
         self,
-        start_response,
+        start_response: Callable[..., Callable[[bytes], None]],
         body: bytes,
         headers: list[tuple[str, str]],
         status: str = "200 OK",
@@ -32,7 +39,9 @@ class Application:
         start_response(status, headers)
         return [body]
 
-    def serve_static(self, path: str, start_response) -> Iterable[bytes]:
+    def serve_static(
+        self, path: str, start_response: Callable[..., Callable[[bytes], None]]
+    ) -> Iterable[bytes]:
         relative_path = path.removeprefix("/static/")
         file_path = (self.static_dir / relative_path).resolve()
 
@@ -87,20 +96,25 @@ class Application:
                 return self.send_response(
                     start_response, result.body, result.headers, result.status
                 )
-
-        except Exception as e:
-            message = {"message": str(e)}
-            response = Response(
-                json.dumps(message),
-                "500 Internal Server Error",
-                "application/json; charset=utf-8",
-            )
+        except HTTPError as exception:
+            template = self.templates.get_template(exception.template)
+            body = template.render(error=exception.message).encode("utf-8")
+            headers = [
+                ("Content-Type", "text/html; charset=utf-8"),
+                ("Content-Length", str(len(body))),
+            ]
             return self.send_response(
-                start_response,
-                json.dumps(message).encode("utf-8"),
-                response.headers,
-                response.status,
+                start_response, body, headers, exception.status_code
             )
+        except Exception as exception:
+            print("meow")
+            template = self.templates.get_template("error.html")
+            body = template.render(error=str(exception)).encode("utf-8")
+            headers = [
+                ("Content-Type", "text/html; charset=utf-8"),
+                ("Content-Length", str(len(body))),
+            ]
+            return self.send_response(start_response, body, headers, "404 Not found")
 
 
 if __name__ == "__main__":

@@ -1,7 +1,7 @@
 from collections.abc import Callable
 from typing import ParamSpec, get_origin, get_type_hints
 
-from wsgi.exceptions import ParsingError
+from wsgi.exceptions import HTTPError, ParsingError
 from wsgi.response import Response
 
 F_Spec = ParamSpec("F_Spec")
@@ -68,4 +68,4 @@ class Router:
             if route.path == path and route.method == method:
                 params = self.parse_kwargs(route.func, **kwargs)
                 return route.func(*args, **params)
-        return Response("Not Found", "404 Not Found", "text/plain; charset=utf-8")
+        raise HTTPError("Page not found", "404 Not Found")

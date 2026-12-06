@@ -47,8 +47,6 @@ def register_routers(
             service.new_match(uuid, parsed_player1_name, parsed_player2_name)
         except MatchAlreadyExists as e:
             raise HTTPError(str(e), "409 Conflict", "new-match.html")
-        except Exception as e:
-            raise HTTPError(str(e), "404 Not Found", "new-match.html")
 
         return RedirectResponse(f"/match?uuid={uuid}")
 

@@ -107,14 +107,16 @@ class Application:
                 start_response, body, headers, exception.status_code
             )
         except Exception as exception:
-            print("meow")
+            print(exception)
             template = self.templates.get_template("error.html")
-            body = template.render(error=str(exception)).encode("utf-8")
+            body = template.render(error="Внутренняя ошибка сервера").encode("utf-8")
             headers = [
                 ("Content-Type", "text/html; charset=utf-8"),
                 ("Content-Length", str(len(body))),
             ]
-            return self.send_response(start_response, body, headers, "404 Not found")
+            return self.send_response(
+                start_response, body, headers, "500 Internal Server Error"
+            )
 
 
 if __name__ == "__main__":

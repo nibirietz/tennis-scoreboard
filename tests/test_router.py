@@ -1,4 +1,7 @@
+import pytest
+
 from wsgi import Response, Router
+from wsgi.exceptions import RouterException
 from wsgi.status_codes import HTTPStatus
 
 router = Router()
@@ -12,8 +15,12 @@ def first_route(data: str) -> Response:
 
 
 def test_route_parse_scalar_argument() -> None:
-    router.parse_kwargs(first_route, data="trash")
+    kwargs = {"data": ["trash"]}
+    result = router.parse_kwargs(first_route, **kwargs)
+    assert len(result) == 1
+    assert result["data"] == "trash"
 
 
 def test_route_parse_missing_argument() -> None:
-    router.parse_kwargs(first_route)
+    with pytest.raises(RouterException):
+        router.parse_kwargs(first_route)

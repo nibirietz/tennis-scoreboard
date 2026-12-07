@@ -1,9 +1,8 @@
 from collections.abc import Callable
 from typing import ParamSpec, get_origin, get_type_hints
 
-from wsgi.exceptions import HTTPError
+from wsgi.exceptions import RouterException
 from wsgi.response import Response
-from wsgi.status_codes import HTTPStatus
 
 F_Spec = ParamSpec("F_Spec")
 
@@ -54,7 +53,6 @@ class Router:
     def is_hints_in_arguments(
         self, hints: dict[str, object], **kwargs: list[object]
     ) -> bool:
-        print(hints)
         for hint in hints:
             if hint == "return":
                 continue
@@ -67,9 +65,8 @@ class Router:
     ) -> dict[str, object]:
         hints = get_type_hints(func)
         parsed_kwargs: dict[str, object] = {}
-        print(self.is_hints_in_arguments(hints, **kwargs))
         if not self.is_hints_in_arguments(hints, **kwargs):
-            raise HTTPError("Missing argument", HTTPStatus.BAD_REQUEST)
+            raise RouterException("Missing argument")
         for key, value in kwargs.items():
             if key not in hints:
                 continue
@@ -83,17 +80,15 @@ class Router:
                 else:
                     parsed_kwargs[key] = value
             except ValueError:
-                raise HTTPError("ValueError", HTTPStatus.BAD_REQUEST)
+                raise RouterException("Value Error")
         return parsed_kwargs
 
-    def handle(self, path: str, method: str, **kwargs: list[object]) -> Response:
+    def handle(self, path: str, method: str, **kwargs: list[object]) -> Response | None:
         for route in self.routes:
             if route.path == path and route.method == method:
                 params = self.parse_kwargs(route.func, **kwargs)
                 try:
                     return route.func(**params)
-                except TypeError, IndexError:
-                    raise HTTPError(
-                        "Parsing query parameters error.", HTTPStatus.BAD_REQUEST
-                    )
-        raise HTTPError("Page not found", HTTPStatus.NOT_FOUND)
+                except (TypeError, IndexError) as e:
+                    print(e)
+                    raise RouterException("Parse argument.")

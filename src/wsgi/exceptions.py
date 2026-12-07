@@ -11,5 +11,5 @@ class HTTPError(Exception):
         super().__init__(message)
 
 
-class ParsingError(Exception):
+class RouterException(Exception):
     pass

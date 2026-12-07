@@ -100,6 +100,11 @@ class Application:
                 response = HTMLResponse(body, HTTPStatus.METHOD_NOT_ALLOWED)
                 return self.send_response(start_response, response)
             response = self.router.handle(path, method, **params)
+            if response is None:
+                error_response = self.create_error_response(
+                    "error.html", "Page not found", HTTPStatus.NOT_FOUND
+                )
+                return self.send_response(start_response, error_response)
             return self.send_response(start_response, response)
         except HTTPError as exception:
             print(exception, exception.message)

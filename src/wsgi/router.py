@@ -51,11 +51,25 @@ class Router:
 
         return wrapper
 
+    def is_hints_in_arguments(
+        self, hints: dict[str, object], **kwargs: list[object]
+    ) -> bool:
+        print(hints)
+        for hint in hints:
+            if hint == "return":
+                continue
+            if hint not in kwargs:
+                return False
+        return True
+
     def parse_kwargs(
         self, func: Callable[F_Spec, object], **kwargs: list[object]
     ) -> dict[str, object]:
         hints = get_type_hints(func)
         parsed_kwargs: dict[str, object] = {}
+        print(self.is_hints_in_arguments(hints, **kwargs))
+        if not self.is_hints_in_arguments(hints, **kwargs):
+            raise HTTPError("Missing argument", HTTPStatus.BAD_REQUEST)
         for key, value in kwargs.items():
             if key not in hints:
                 continue
@@ -68,8 +82,8 @@ class Router:
                         parsed_kwargs[key] = value[0]
                 else:
                     parsed_kwargs[key] = value
-            except ValueError as e:
-                raise HTTPError("ValueError", HTTPStatus.BAD_REQUEST) from e
+            except ValueError:
+                raise HTTPError("ValueError", HTTPStatus.BAD_REQUEST)
         return parsed_kwargs
 
     def handle(self, path: str, method: str, **kwargs: list[object]) -> Response:

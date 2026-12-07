@@ -102,13 +102,13 @@ class Application:
             response = self.router.handle(path, method, **params)
             return self.send_response(start_response, response)
         except HTTPError as exception:
-            print(exception)
+            print(exception, exception.message)
             response = self.create_error_response(
                 exception.template, exception.message, exception.status_code
             )
             return self.send_response(start_response, response)
         except Exception as exception:  # noqa: BLE001
-            print(exception)
+            print(type(exception))
             response = self.create_error_response(
                 "error.html",
                 "Internal Server Error",

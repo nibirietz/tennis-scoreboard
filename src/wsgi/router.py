@@ -70,15 +70,16 @@ class Router:
                     parsed_kwargs[key] = value
             except ValueError as e:
                 raise HTTPError("ValueError", HTTPStatus.BAD_REQUEST) from e
-            except (TypeError, IndexError) as e:
-                raise HTTPError(
-                    "Parsing query parameters error.", HTTPStatus.BAD_REQUEST
-                ) from e
         return parsed_kwargs
 
     def handle(self, path: str, method: str, **kwargs: list[object]) -> Response:
         for route in self.routes:
             if route.path == path and route.method == method:
                 params = self.parse_kwargs(route.func, **kwargs)
-                return route.func(**params)
+                try:
+                    return route.func(**params)
+                except TypeError, IndexError:
+                    raise HTTPError(
+                        "Parsing query parameters error.", HTTPStatus.BAD_REQUEST
+                    )
         raise HTTPError("Page not found", HTTPStatus.NOT_FOUND)

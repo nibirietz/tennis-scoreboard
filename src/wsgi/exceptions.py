@@ -13,3 +13,7 @@ class HTTPError(Exception):
 
 class RouterException(Exception):
     pass
+
+
+class InvalidArgumentType(RouterException):
+    pass

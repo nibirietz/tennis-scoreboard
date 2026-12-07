@@ -1,7 +1,7 @@
 from collections.abc import Callable
 from typing import ParamSpec, get_origin, get_type_hints
 
-from wsgi.exceptions import RouterException
+from wsgi.exceptions import InvalidArgumentType, RouterException
 from wsgi.response import Response
 
 F_Spec = ParamSpec("F_Spec")
@@ -51,7 +51,7 @@ class Router:
         return wrapper
 
     def is_hints_in_arguments(
-        self, hints: dict[str, object], **kwargs: list[object]
+        self, hints: dict[str, object], **kwargs: list[str]
     ) -> bool:
         for hint in hints:
             if hint == "return":
@@ -61,7 +61,7 @@ class Router:
         return True
 
     def parse_kwargs(
-        self, func: Callable[F_Spec, object], **kwargs: list[object]
+        self, func: Callable[F_Spec, object], **kwargs: list[str]
     ) -> dict[str, object]:
         hints = get_type_hints(func)
         parsed_kwargs: dict[str, object] = {}
@@ -72,15 +72,20 @@ class Router:
                 continue
             key_type = hints.get(key, None)
             try:
-                if not get_origin(key_type) is list and len(value) == 1:
+                if not get_origin(key_type) is list:
+                    if len(value) != 1:
+                        raise InvalidArgumentType("Too many arguments")
                     if key_type is int:
                         parsed_kwargs[key] = int(value[0])
                     else:
                         parsed_kwargs[key] = value[0]
                 else:
-                    parsed_kwargs[key] = value
+                    if key_type is list[int]:
+                        parsed_kwargs[key] = [int(number) for number in value]
+                    else:
+                        parsed_kwargs[key] = value
             except ValueError:
-                raise RouterException("Value Error")
+                raise InvalidArgumentType("Invalid argument type")
         return parsed_kwargs
 
     def handle(self, path: str, method: str, **kwargs: list[object]) -> Response | None:

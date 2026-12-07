@@ -1,7 +1,7 @@
 import pytest
 
 from wsgi import Response, Router
-from wsgi.exceptions import RouterException
+from wsgi.exceptions import InvalidArgumentType, RouterException
 from wsgi.status_codes import HTTPStatus
 
 router = Router()
@@ -24,3 +24,9 @@ def test_route_parse_scalar_argument() -> None:
 def test_route_parse_missing_argument() -> None:
     with pytest.raises(RouterException):
         router.parse_kwargs(first_route)
+
+
+def test_route_argument() -> None:
+    kwargs = {"data": ["trash", "trash2"]}
+    with pytest.raises(InvalidArgumentType):
+        router.parse_kwargs(first_route, **kwargs)

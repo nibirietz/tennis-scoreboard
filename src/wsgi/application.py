@@ -63,6 +63,20 @@ class Application:
 
         return [content]
 
+    def create_error_response(
+        self, template_path: str, message: str, status_code: HTTPStatus
+    ) -> Response:
+        template = self.templates.get_template(template_path)
+        body = template.render(error=message).encode("utf-8")
+        response = HTMLResponse(body, status_code)
+        return response
+
+    def get_params(self, environ: dict[str, object]) -> dict[str, list[object]]:
+        content_length = int(environ.get("CONTENT_LENGTH", 0))
+        post_body = environ.get("wsgi.input", "").read(content_length).decode("utf-8")
+        form_data = parse_qs(post_body)
+        return form_data
+
     def __call__(
         self,
         environ: dict[str, object],
@@ -77,32 +91,27 @@ class Application:
 
         try:
             if method == "GET":
-                response = self.router.handle(path, method, **query_params)
-                return self.send_response(start_response, response)
+                params = query_params
             elif method == "POST":
-                content_length = int(environ.get("CONTENT_LENGTH", 0))
-                post_body = (
-                    environ.get("wsgi.input", "").read(content_length).decode("utf-8")
-                )
-                form_data = parse_qs(post_body)
-                params = query_params | form_data
-                response = self.router.handle(path, method, **params)
-                return self.send_response(start_response, response)
+                params = query_params | self.get_params(environ)
             else:
                 template = self.templates.get_template("error.html")
                 body = template.render(error="Method is not allowed.").encode("utf-8")
                 response = HTMLResponse(body, HTTPStatus.METHOD_NOT_ALLOWED)
+                return self.send_response(start_response, response)
+            response = self.router.handle(path, method, **params)
+            return self.send_response(start_response, response)
         except HTTPError as exception:
             print(exception)
-            template = self.templates.get_template(exception.template)
-            body = template.render(error=exception.message).encode("utf-8")
-            response = HTMLResponse(body, exception.status_code)
+            response = self.create_error_response(
+                exception.template, exception.message, exception.status_code
+            )
             return self.send_response(start_response, response)
         except Exception as exception:  # noqa: BLE001
             print(exception)
-            template = self.templates.get_template("error.html")
-            body = template.render(error="Internal Server Error").encode("utf-8")
-            response = HTMLResponse(body, HTTPStatus.INTERNAL_SERVER_ERROR)
+            response = self.create_error_response(
+                "error.html",
+                "Internal Server Error",
+                HTTPStatus.INTERNAL_SERVER_ERROR,
+            )
             return self.send_response(start_response, response)
-
-        return []

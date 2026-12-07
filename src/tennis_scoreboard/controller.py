@@ -4,7 +4,7 @@ from jinja2 import Environment
 
 from tennis_scoreboard.domain.match_service import MatchService
 from tennis_scoreboard.domain.models import Side
-from tennis_scoreboard.exceptions import MatchAlreadyExists
+from tennis_scoreboard.exceptions import IdenticalPlayers, MatchAlreadyExists
 from wsgi import HTMLResponse, RedirectResponse, Router
 from wsgi.exceptions import HTTPError
 
@@ -46,6 +46,8 @@ def register_routers(
         try:
             service.new_match(uuid, parsed_player1_name, parsed_player2_name)
         except MatchAlreadyExists as e:
+            raise HTTPError(str(e), "409 Conflict", "new-match.html")
+        except IdenticalPlayers as e:
             raise HTTPError(str(e), "409 Conflict", "new-match.html")
 
         return RedirectResponse(f"/match?uuid={uuid}")

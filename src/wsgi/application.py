@@ -7,7 +7,7 @@ from urllib.parse import parse_qs
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 
 from wsgi.exceptions import HTTPError
-from wsgi.response import Response
+from wsgi.response import HTMLResponse, Response
 from wsgi.router import Router
 
 
@@ -30,14 +30,10 @@ class Application:
     def send_response(
         self,
         start_response: Callable[..., Callable[[bytes], None]],
-        body: bytes,
-        headers: list[tuple[str, str]],
-        status: str = "200 OK",
+        response: Response,
     ) -> Iterable[bytes]:
-        if body != b"":
-            headers.append(("Content-Length", str(len(body))))
-        start_response(status, headers)
-        return [body]
+        start_response(response.status, response.headers)
+        return [response.body]
 
     def serve_static(
         self, path: str, start_response: Callable[..., Callable[[bytes], None]]
@@ -81,10 +77,8 @@ class Application:
 
         try:
             if method == "GET":
-                result = self.router.handle(path, method, **query_params)
-                return self.send_response(
-                    start_response, result.body, result.headers, result.status
-                )
+                response = self.router.handle(path, method, **query_params)
+                return self.send_response(start_response, response)
             if method == "POST":
                 content_length = int(environ.get("CONTENT_LENGTH", 0))
                 post_body = (
@@ -92,33 +86,16 @@ class Application:
                 )
                 form_data = parse_qs(post_body)
                 params = query_params | form_data
-                result = self.router.handle(path, method, **params)
-                return self.send_response(
-                    start_response, result.body, result.headers, result.status
-                )
+                response = self.router.handle(path, method, **params)
+                return self.send_response(start_response, response)
         except HTTPError as exception:
             template = self.templates.get_template(exception.template)
             body = template.render(error=exception.message).encode("utf-8")
-            headers = [
-                ("Content-Type", "text/html; charset=utf-8"),
-                ("Content-Length", str(len(body))),
-            ]
-            return self.send_response(
-                start_response, body, headers, exception.status_code
-            )
+            response = HTMLResponse(body, exception.status_code)
+            return self.send_response(start_response, response)
         except Exception as exception:
             print(exception)
             template = self.templates.get_template("error.html")
             body = template.render(error="Внутренняя ошибка сервера").encode("utf-8")
-            headers = [
-                ("Content-Type", "text/html; charset=utf-8"),
-                ("Content-Length", str(len(body))),
-            ]
-            return self.send_response(
-                start_response, body, headers, "500 Internal Server Error"
-            )
-
-
-if __name__ == "__main__":
-    router = Router()
-    app = Application(router)
+            response = HTMLResponse(body, "500 Internal Server Error")
+            return self.send_response(start_response, response)

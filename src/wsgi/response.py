@@ -13,12 +13,13 @@ class Response:
         else:
             self.body = b""
         self.status: str = status
-        if headers:
+        if headers is not None:
             self.headers: list[tuple[str, str]] = headers
         else:
             self.headers = []
-        if content_type:
+        if content_type is not None:
             self.headers.append(("Content-Type", content_type))
+            self.headers.append(("Content-Length", str(len(self.body))))
 
 
 class HTMLResponse(Response):

@@ -24,30 +24,38 @@ class Router:
     ) -> None:
         self.routes.append(APIRoute(route, method, func))
 
-    def get(self, route: str):
+    def get(
+        self, route: str
+    ) -> Callable[[Callable[F_Spec, Response]], Callable[F_Spec, Response]]:
         def wrapper(func: Callable[F_Spec, Response]) -> Callable[F_Spec, Response]:
             self.add_route(func, "GET", route)
             return func
 
         return wrapper
 
-    def post(self, route: str):
+    def post(
+        self, route: str
+    ) -> Callable[[Callable[F_Spec, Response]], Callable[F_Spec, Response]]:
         def wrapper(func: Callable[F_Spec, Response]) -> Callable[F_Spec, Response]:
             self.add_route(func, "POST", route)
             return func
 
         return wrapper
 
-    def patch(self, route: str):
+    def patch(
+        self, route: str
+    ) -> Callable[[Callable[F_Spec, Response]], Callable[F_Spec, Response]]:
         def wrapper(func: Callable[F_Spec, Response]) -> Callable[F_Spec, Response]:
             self.add_route(func, "PATCH", route)
             return func
 
         return wrapper
 
-    def parse_kwargs(self, func: Callable[F_Spec, object], **kwargs: list) -> dict:
+    def parse_kwargs(
+        self, func: Callable[F_Spec, object], **kwargs: list[object]
+    ) -> dict[str, object]:
         hints = get_type_hints(func)
-        parsed_kwargs = {}
+        parsed_kwargs: dict[str, object] = {}
         for key, value in kwargs.items():
             if key not in hints:
                 continue
@@ -68,9 +76,9 @@ class Router:
                 ) from e
         return parsed_kwargs
 
-    def handle(self, path: str, method: str, *args, **kwargs) -> Response:
+    def handle(self, path: str, method: str, **kwargs: list[object]) -> Response:
         for route in self.routes:
             if route.path == path and route.method == method:
                 params = self.parse_kwargs(route.func, **kwargs)
-                return route.func(*args, **params)
-        raise HTTPError("Page not found", "404 Not Found")
+                return route.func(**params)
+        raise HTTPError("Page not found", HTTPStatus.NOT_FOUND)

@@ -68,19 +68,18 @@ class Application:
         environ: dict[str, object],
         start_response: Callable[..., Callable[[bytes], None]],
     ) -> Iterable[bytes]:
-        path: str = environ.get("PATH_INFO", "")
-        method: str = environ.get("REQUEST_METHOD", "")
+        path = str(environ.get("PATH_INFO", ""))
+        method = str(environ.get("REQUEST_METHOD", ""))
         query_params = self.parse_query(environ)
-        if "/static/" in path and method == "GET":
+        if path.startswith("/static/") and method == "GET":
             body = self.serve_static(path, start_response)
             return body
 
         try:
             if method == "GET":
                 response = self.router.handle(path, method, **query_params)
-                print(response.status, response.body)
                 return self.send_response(start_response, response)
-            if method == "POST":
+            elif method == "POST":
                 content_length = int(environ.get("CONTENT_LENGTH", 0))
                 post_body = (
                     environ.get("wsgi.input", "").read(content_length).decode("utf-8")
@@ -88,17 +87,22 @@ class Application:
                 form_data = parse_qs(post_body)
                 params = query_params | form_data
                 response = self.router.handle(path, method, **params)
-                print(response.status)
                 return self.send_response(start_response, response)
+            else:
+                template = self.templates.get_template("error.html")
+                body = template.render(error="Method is not allowed.").encode("utf-8")
+                response = HTMLResponse(body, HTTPStatus.METHOD_NOT_ALLOWED)
         except HTTPError as exception:
             print(exception)
             template = self.templates.get_template(exception.template)
             body = template.render(error=exception.message).encode("utf-8")
             response = HTMLResponse(body, exception.status_code)
             return self.send_response(start_response, response)
-        except Exception as exception:
+        except Exception as exception:  # noqa: BLE001
             print(exception)
             template = self.templates.get_template("error.html")
             body = template.render(error="Internal Server Error").encode("utf-8")
             response = HTMLResponse(body, HTTPStatus.INTERNAL_SERVER_ERROR)
             return self.send_response(start_response, response)
+
+        return []

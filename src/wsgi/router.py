@@ -1,8 +1,9 @@
 from collections.abc import Callable
 from typing import ParamSpec, get_origin, get_type_hints
 
-from wsgi.exceptions import HTTPError, ParsingError
+from wsgi.exceptions import HTTPError
 from wsgi.response import Response
+from wsgi.status_codes import HTTPStatus
 
 F_Spec = ParamSpec("F_Spec")
 
@@ -18,7 +19,9 @@ class Router:
     def __init__(self):
         self.routes: list[APIRoute] = []
 
-    def add_route(self, func: Callable[F_Spec, Response], method: str, route: str):
+    def add_route(
+        self, func: Callable[F_Spec, Response], method: str, route: str
+    ) -> None:
         self.routes.append(APIRoute(route, method, func))
 
     def get(self, route: str):
@@ -58,9 +61,11 @@ class Router:
                 else:
                     parsed_kwargs[key] = value
             except ValueError as e:
-                raise ValueError("Wrong type.") from e
+                raise HTTPError("ValueError", HTTPStatus.BAD_REQUEST) from e
             except (TypeError, IndexError) as e:
-                raise ParsingError("Parsing query parameters error.") from e
+                raise HTTPError(
+                    "Parsing query parameters error.", HTTPStatus.BAD_REQUEST
+                ) from e
         return parsed_kwargs
 
     def handle(self, path: str, method: str, *args, **kwargs) -> Response:

@@ -1,8 +1,11 @@
+from wsgi.status_codes import HTTPStatus
+
+
 class Response:
     def __init__(
         self,
         body: str | bytes | None,
-        status: str,
+        status: HTTPStatus,
         content_type: str | None,
         headers: list[tuple[str, str]] | None = None,
     ):
@@ -12,7 +15,7 @@ class Response:
             self.body = body
         else:
             self.body = b""
-        self.status: str = status
+        self.status: HTTPStatus = status
         if headers is not None:
             self.headers: list[tuple[str, str]] = headers
         else:
@@ -23,10 +26,10 @@ class Response:
 
 
 class HTMLResponse(Response):
-    def __init__(self, body: str | bytes | None, status: str):
+    def __init__(self, body: str | bytes | None, status: HTTPStatus):
         super().__init__(body, status, "text/html; charset=utf-8")
 
 
 class RedirectResponse(Response):
     def __init__(self, path: str):
-        super().__init__(None, "302 Found", None, [("Location", path)])
+        super().__init__(None, HTTPStatus.FOUND, None, [("Location", path)])

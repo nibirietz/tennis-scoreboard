@@ -1,4 +1,3 @@
-import json
 import mimetypes
 from collections.abc import Callable, Iterable
 from pathlib import Path
@@ -9,6 +8,7 @@ from jinja2 import Environment, FileSystemLoader, select_autoescape
 from wsgi.exceptions import HTTPError
 from wsgi.response import HTMLResponse, Response
 from wsgi.router import Router
+from wsgi.status_codes import HTTPStatus
 
 
 class Application:
@@ -42,11 +42,11 @@ class Application:
         file_path = (self.static_dir / relative_path).resolve()
 
         if not file_path.is_relative_to(self.static_dir.resolve()):
-            start_response("403 Forbidden", [])
+            start_response(HTTPStatus.FORBIDDEN, [])
             return [b"Forbidden"]
 
         if not file_path.is_file():
-            start_response("404 Not Found", [])
+            start_response(HTTPStatus.NOT_FOUND, [])
             return [b"Not Found"]
 
         content = file_path.read_bytes()
@@ -54,7 +54,7 @@ class Application:
         content_type, _ = mimetypes.guess_type(file_path.name)
 
         start_response(
-            "200 OK",
+            HTTPStatus.OK,
             [
                 ("Content-Type", content_type or "application/octet-stream"),
                 ("Content-Length", str(len(content))),
@@ -78,6 +78,7 @@ class Application:
         try:
             if method == "GET":
                 response = self.router.handle(path, method, **query_params)
+                print(response.status, response.body)
                 return self.send_response(start_response, response)
             if method == "POST":
                 content_length = int(environ.get("CONTENT_LENGTH", 0))
@@ -87,8 +88,10 @@ class Application:
                 form_data = parse_qs(post_body)
                 params = query_params | form_data
                 response = self.router.handle(path, method, **params)
+                print(response.status)
                 return self.send_response(start_response, response)
         except HTTPError as exception:
+            print(exception)
             template = self.templates.get_template(exception.template)
             body = template.render(error=exception.message).encode("utf-8")
             response = HTMLResponse(body, exception.status_code)
@@ -96,6 +99,6 @@ class Application:
         except Exception as exception:
             print(exception)
             template = self.templates.get_template("error.html")
-            body = template.render(error="Внутренняя ошибка сервера").encode("utf-8")
-            response = HTMLResponse(body, "500 Internal Server Error")
+            body = template.render(error="Internal Server Error").encode("utf-8")
+            response = HTMLResponse(body, HTTPStatus.INTERNAL_SERVER_ERROR)
             return self.send_response(start_response, response)

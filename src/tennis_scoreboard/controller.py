@@ -4,9 +4,14 @@ from jinja2 import Environment
 
 from tennis_scoreboard.domain.match_service import MatchService
 from tennis_scoreboard.domain.models import Side
-from tennis_scoreboard.exceptions import IdenticalPlayers, MatchAlreadyExists
+from tennis_scoreboard.exceptions import (
+    IdenticalPlayers,
+    MatchAlreadyExists,
+    MatchNonExists,
+)
 from wsgi import HTMLResponse, RedirectResponse, Router
 from wsgi.exceptions import HTTPError
+from wsgi.status_codes import HTTPStatus
 
 
 def register_routers(
@@ -19,13 +24,13 @@ def register_routers(
     @router.get("/")
     def main_page() -> HTMLResponse:
         html = render_template("index.html")
-        response = HTMLResponse(html, "200 OK")
+        response = HTMLResponse(html, HTTPStatus.OK)
         return response
 
     @router.get("/new-match")
     def match() -> HTMLResponse:
         html = render_template("new-match.html")
-        response = HTMLResponse(html, "200 OK")
+        response = HTMLResponse(html, HTTPStatus.OK)
         return response
 
     @router.post("/new-match")
@@ -41,25 +46,28 @@ def register_routers(
                     "new-match.html",
                     error="Unavailable name: name must contain 2 to 30 symbols.",
                 )
-                response = HTMLResponse(html, "400 Bad Request")
+                response = HTMLResponse(html, HTTPStatus.BAD_REQUEST)
                 return response
         try:
             service.new_match(uuid, parsed_player1_name, parsed_player2_name)
         except MatchAlreadyExists as e:
-            raise HTTPError(str(e), "409 Conflict", "new-match.html")
+            raise HTTPError(str(e), HTTPStatus.CONFLICT, "new-match.html")
         except IdenticalPlayers as e:
-            raise HTTPError(str(e), "409 Conflict", "new-match.html")
+            raise HTTPError(str(e), HTTPStatus.CONFLICT, "new-match.html")
 
         return RedirectResponse(f"/match?uuid={uuid}")
 
     @router.get("/match")
     def match_score(uuid: str) -> HTMLResponse:
-        match = service.get_match(UUID(uuid))
+        try:
+            match = service.get_match(UUID(uuid))
+        except MatchNonExists as e:
+            raise HTTPError(str(e), HTTPStatus.NOT_FOUND)
         is_active = service.match_is_active(UUID(uuid))
         html = render_template(
             "match-score.html", match=match, uuid=uuid, is_active=is_active
         )
-        response = HTMLResponse(html, "200 OK")
+        response = HTMLResponse(html, HTTPStatus.OK)
         return response
 
     @router.post("/match")
@@ -75,7 +83,7 @@ def register_routers(
         html = render_template(
             "partial-match-score.html", match=match, uuid=uuid, is_active=is_active
         )
-        response = HTMLResponse(html, "200 OK")
+        response = HTMLResponse(html, HTTPStatus.OK)
         return response
 
     @router.get("/matches")
@@ -90,7 +98,7 @@ def register_routers(
             page=page,
             filter_by_player_name=filter_by_player_name,
         )
-        response = HTMLResponse(html, "200 OK")
+        response = HTMLResponse(html, HTTPStatus.OK)
         return response
 
     @router.post("/matches")

@@ -43,5 +43,5 @@ class MatchMapper:
             match.player1.name,
             match.player2.name,
             score,
-            match.winner.name if match.winner else None,
+            match.winner.name if match.winner is not None else None,
         )

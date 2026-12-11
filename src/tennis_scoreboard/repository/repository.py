@@ -1,6 +1,6 @@
 from uuid import UUID
 
-from sqlalchemy import select, update
+from sqlalchemy import Select, func, select, update
 from sqlalchemy.orm import Session, joinedload
 from sqlalchemy.sql import or_
 
@@ -92,24 +92,30 @@ class SQLAlchemyRepository:
         self.session.flush()
         return match
 
-    def get_matches(self, page: int, filtered_by: str | None) -> list[Match]:
+    def _build_matches_query(self, filtered_by: str | None) -> Select[MatchORM]:
         stmt = (
             select(MatchORM)
-            .order_by(MatchORM.id.desc())
             .where(MatchORM.winner_id.is_not(None))
             .options(
                 joinedload(MatchORM.player1),
                 joinedload(MatchORM.player2),
             )
         )
-        if filtered_by:
+        if filtered_by is not None:
             stmt = stmt.where(
                 or_(
-                    MatchORM.player1.has(PlayerORM.name == filtered_by),
-                    MatchORM.player2.has(PlayerORM.name == filtered_by),
+                    MatchORM.player1.has(PlayerORM.name.icontains(filtered_by)),
+                    MatchORM.player2.has(PlayerORM.name.icontains(filtered_by)),
                 )
             )
-        stmt = stmt.limit(5).offset((page - 1) * 5)
+
+        return stmt
+
+    def get_matches(
+        self, limit: int, offset: int, filtered_by: str | None
+    ) -> list[Match]:
+        base_stmt = self._build_matches_query(filtered_by).order_by(MatchORM.id.desc())
+        stmt = base_stmt.limit(limit).offset(offset)
         matches_orm = self.session.scalars(stmt).all()
         matches = [self.match_to_model(match) for match in matches_orm]
         return matches

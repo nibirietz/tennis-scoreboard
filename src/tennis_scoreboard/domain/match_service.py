@@ -6,7 +6,7 @@ from sqlalchemy.exc import DataError, IntegrityError
 from sqlalchemy.orm import Session
 
 from tennis_scoreboard.domain.models import Match, Side
-from tennis_scoreboard.dto import MatchResponse
+from tennis_scoreboard.dto import MatchesPageResponse, MatchResponse
 from tennis_scoreboard.exceptions import (
     MatchAlreadyExists,
     MatchNonExists,
@@ -71,11 +71,23 @@ class MatchService:
                 match = self.active_matches.pop(uuid)
         return MatchMapper.match_to_response(match)
 
-    def get_matches(self, page: int, filtered_by: str | None) -> list[MatchResponse]:
+    def get_matches(self, page: int, filtered_by: str | None) -> MatchesPageResponse:
         with self.session_factory() as session:
             repository = SQLAlchemyRepository(session)
-            matches = repository.get_matches(page, filtered_by)
-            return [MatchMapper.match_to_response(match) for match in matches]
+            limit = 5
+            offset = (page - 1) * limit
+            matches = repository.get_matches(limit + 1, offset, filtered_by)
+
+            next_page = page + 1 if len(matches) > limit else None
+            prev_page = page - 1 if page > 1 else None
+
+            matches = matches[:limit]
+
+            matches_response = [
+                MatchMapper.match_to_response(match) for match in matches
+            ]
+
+            return MatchesPageResponse(matches_response, prev_page, next_page)
 
     def match_is_active(self, uuid: UUID) -> bool:
         match = self.active_matches.get(uuid, None)

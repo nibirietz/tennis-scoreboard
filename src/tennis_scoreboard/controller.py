@@ -87,15 +87,19 @@ def register_routers(
         return response
 
     @router.get("/matches")
-    def get_matches(page: int = 1, filter_by_player_name: str = "") -> HTMLResponse:
+    def get_matches_page(
+        page: int = 1, filter_by_player_name: str = ""
+    ) -> HTMLResponse:
         parsed_filter_by_player_name = (
             None if filter_by_player_name == "" else filter_by_player_name.strip()
         )
-        matches = service.get_matches(page, parsed_filter_by_player_name)
+        page_response = service.get_matches(page, parsed_filter_by_player_name)
         html = render_template(
             "matches.html",
-            matches=matches,
+            matches=page_response.matches,
             page=page,
+            prev_page=page_response.prev_page,
+            next_page=page_response.next_page,
             filter_by_player_name=filter_by_player_name,
         )
         response = HTMLResponse(html, HTTPStatus.OK)

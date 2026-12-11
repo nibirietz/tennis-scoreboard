@@ -17,3 +17,10 @@ class MatchResponse:
     player2_name: str
     score: ScoreDTO
     winner_name: str | None
+
+
+@dataclass(frozen=True)
+class MatchesPageResponse:
+    matches: list[MatchResponse]
+    prev_page: int | None
+    next_page: int | None

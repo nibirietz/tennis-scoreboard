@@ -85,7 +85,7 @@ class Router:
                     else:
                         parsed_kwargs[key] = value[0]
                 else:
-                    if key_type is list[int]:
+                    if key_type == list[int]:
                         parsed_kwargs[key] = [int(number) for number in value]
                     else:
                         parsed_kwargs[key] = value
@@ -97,8 +97,4 @@ class Router:
         for route in self.routes:
             if route.path == path and route.method == method:
                 params = self.parse_kwargs(route, **kwargs)
-                try:
-                    return route.func(**params)
-                except (TypeError, IndexError) as e:
-                    print(e)
-                    raise RouterException("Parse argument.")
+                return route.func(**params)

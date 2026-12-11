@@ -5,7 +5,7 @@ from urllib.parse import parse_qs
 
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 
-from wsgi.exceptions import HTTPError
+from wsgi.exceptions import HTTPError, RouterException
 from wsgi.response import HTMLResponse, Response
 from wsgi.router import Router
 from wsgi.status_codes import HTTPStatus
@@ -107,9 +107,15 @@ class Application:
                 return self.send_response(start_response, error_response)
             return self.send_response(start_response, response)
         except HTTPError as exception:
-            print(exception, exception.message, str(exception))
+            print(exception, exception.message)
             response = self.create_error_response(
                 exception.template, exception.message, exception.status_code
+            )
+            return self.send_response(start_response, response)
+        except RouterException as exception:
+            print(exception, str(exception))
+            response = self.create_error_response(
+                "error.html", "Bad request", HTTPStatus.BAD_REQUEST
             )
             return self.send_response(start_response, response)
         except Exception as exception:  # noqa: BLE001

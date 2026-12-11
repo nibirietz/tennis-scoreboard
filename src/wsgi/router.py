@@ -14,6 +14,8 @@ class APIRoute:
         self.path: str = path
         self.method: str = method
         self.func: Callable[..., Response] = func
+        self.signature = signature(func)
+        self.type_hints = get_type_hints(func)
 
 
 class Router:
@@ -54,11 +56,10 @@ class Router:
 
     def is_valid_arguments(
         self,
-        func: Callable[F_Spec, object],
+        route: APIRoute,
         **kwargs: list[str],
     ) -> bool:
-        sig = signature(func)
-        for parameter in sig.parameters.values():
+        for parameter in route.signature.parameters.values():
             if (
                 parameter.name not in kwargs
                 and parameter.default is inspect.Parameter.empty
@@ -67,17 +68,14 @@ class Router:
 
         return True
 
-    def parse_kwargs(
-        self, func: Callable[F_Spec, object], **kwargs: list[str]
-    ) -> dict[str, object]:
-        hints = get_type_hints(func)
+    def parse_kwargs(self, route: APIRoute, **kwargs: list[str]) -> dict[str, object]:
         parsed_kwargs: dict[str, object] = {}
-        if not self.is_valid_arguments(func, **kwargs):
+        if not self.is_valid_arguments(route, **kwargs):
             raise RouterException("Missing argument")
         for key, value in kwargs.items():
-            if key not in hints:
+            if key not in route.type_hints:
                 continue
-            key_type = hints.get(key, None)
+            key_type = route.type_hints.get(key, None)
             try:
                 if not get_origin(key_type) is list:
                     if len(value) != 1:
@@ -98,7 +96,7 @@ class Router:
     def handle(self, path: str, method: str, **kwargs: list[str]) -> Response | None:
         for route in self.routes:
             if route.path == path and route.method == method:
-                params = self.parse_kwargs(route.func, **kwargs)
+                params = self.parse_kwargs(route, **kwargs)
                 try:
                     return route.func(**params)
                 except (TypeError, IndexError) as e:

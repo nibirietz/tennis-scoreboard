@@ -2,7 +2,6 @@ import pytest
 
 from wsgi import Response, Router
 from wsgi.exceptions import InvalidArgumentType, RouterException
-from wsgi.router import APIRoute
 from wsgi.status_codes import HTTPStatus
 
 

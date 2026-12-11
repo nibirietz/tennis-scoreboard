@@ -118,12 +118,3 @@ def register_routers(
         )
         response = HTMLResponse(html, HTTPStatus.OK)
         return response
-
-    @router.post("/matches")
-    def post_filter_matches(
-        page: int = 1, filter_by_player_name: str = ""
-    ) -> RedirectResponse:
-        response = RedirectResponse(
-            f"/matches?page={page}&filter_by_player_name={filter_by_player_name}"
-        )
-        return response

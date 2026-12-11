@@ -1,6 +1,6 @@
 from uuid import UUID
 
-from sqlalchemy import Select, select, update
+from sqlalchemy import Select, func, select, update
 from sqlalchemy.orm import Session, joinedload
 from sqlalchemy.sql import or_
 
@@ -63,7 +63,7 @@ class SQLAlchemyRepository:
             return self.match_to_model(match)
 
     def get_player(self, name: str) -> Player | None:
-        stmt = select(PlayerORM).where(PlayerORM.name == name)
+        stmt = select(PlayerORM).where(func.lower(PlayerORM.name) == func.lower(name))
         player = self.session.scalars(stmt).one_or_none()
         if player is not None:
             return self.player_to_model(player)

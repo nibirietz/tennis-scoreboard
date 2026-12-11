@@ -2,7 +2,6 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from enum import IntEnum
-from typing import override
 from uuid import UUID
 
 from tennis_scoreboard.exceptions import IdenticalPlayers, MatchUnknownPlayer
@@ -21,13 +20,6 @@ class Side(IntEnum):
 class Player:
     id: int
     name: str
-
-    @override
-    def __eq__(self, other: object) -> bool:
-        if isinstance(other, Player):
-            return self.name == other.name
-        else:
-            return NotImplemented
 
 
 @dataclass
@@ -76,7 +68,7 @@ class Score:
     def _is_winning_tie_break(self, side: Side) -> bool:
         return self._game_points[side] == 7
 
-    def add_point(self, side: Side):
+    def add_point(self, side: Side) -> None:
         self._game_points[side] += 1
         if self._is_tie_break():
             if self._is_winning_tie_break(side):
@@ -113,7 +105,7 @@ class Match:
 
     @classmethod
     def new(cls, uuid: UUID, player1: Player, player2: Player) -> Match:
-        if player1 == player2:
+        if player1.name.casefold() == player2.name.casefold():
             raise IdenticalPlayers("A player cannot play against himself.")
         return cls(uuid=uuid, player1=player1, player2=player2, score=Score.new())
 

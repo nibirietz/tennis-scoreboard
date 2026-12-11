@@ -1,6 +1,7 @@
 import mimetypes
 from collections.abc import Callable, Iterable
 from pathlib import Path
+from traceback import print_exc
 from urllib.parse import parse_qs
 
 from jinja2 import Environment, FileSystemLoader, select_autoescape
@@ -99,7 +100,8 @@ class Application:
                 body = template.render(error="Method is not allowed.").encode("utf-8")
                 response = HTMLResponse(body, HTTPStatus.METHOD_NOT_ALLOWED)
                 return self.send_response(start_response, response)
-            response = self.router.handle(path, method, **params)
+            route = self.router.find_route(path, method)
+            response = self.router.handle(route, **params)
             if response is None:
                 error_response = self.create_error_response(
                     "error.html", "Page not found", HTTPStatus.NOT_FOUND
@@ -118,8 +120,8 @@ class Application:
                 "error.html", "Bad request", HTTPStatus.BAD_REQUEST
             )
             return self.send_response(start_response, response)
-        except Exception as exception:  # noqa: BLE001
-            print(type(exception))
+        except Exception:  # noqa: BLE001
+            print_exc()
             response = self.create_error_response(
                 "error.html",
                 "Internal Server Error",

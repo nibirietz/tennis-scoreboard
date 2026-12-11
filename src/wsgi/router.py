@@ -93,8 +93,12 @@ class Router:
                 raise InvalidArgumentType("Invalid argument type")
         return parsed_kwargs
 
-    def handle(self, path: str, method: str, **kwargs: list[str]) -> Response | None:
+    def find_route(self, path: str, method: str) -> APIRoute:
         for route in self.routes:
             if route.path == path and route.method == method:
-                params = self.parse_kwargs(route, **kwargs)
-                return route.func(**params)
+                return route
+        raise RouterException("Unknown function.")
+
+    def handle(self, route: APIRoute, **kwargs: list[str]) -> Response | None:
+        parsed_kwargs = self.parse_kwargs(route, **kwargs)
+        return route.func(**parsed_kwargs)

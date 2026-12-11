@@ -1,24 +1,57 @@
 services:
-  db:
-    image: postgres:18
-    container_name: postgres-db
-    restart: always
-    env_file:
-      - .env
-    environment:
-      POSTGRES_USER: ${DB_USER}
-      POSTGRES_PASSWORD: ${DB_PASSWORD}
-      POSTGRES_DB: ${POSTGRES_DB}
-    ports:
-      - "${DB_PORT:-5432}:5432"
-    volumes:
-      - postgres_data:/var/lib/postgresql
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${DB_USER} -d ${POSTGRES_DB}"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
+    db:
+        image: postgres:18
+        container_name: postgres-db
+        restart: always
+        env_file:
+            - .env
+        environment:
+            POSTGRES_USER: ${DB_USER}
+            POSTGRES_PASSWORD: ${DB_PASSWORD}
+            POSTGRES_DB: ${POSTGRES_DB}
+        ports:
+            - "${DB_PORT:-5432}:5432"
+        volumes:
+            - postgres_data:/var/lib/postgresql
+        healthcheck:
+            test: ["CMD-SHELL", "pg_isready -U ${DB_USER} -d ${POSTGRES_DB}"]
+            interval: 10s
+            timeout: 5s
+            retries: 5
+
+    migrations:
+        build: .
+        image: tennis-scoreboard:latest
+        container_name: tennis-scoreboard-migrations
+        restart: "no"
+        env_file:
+            - .env
+        environment:
+            DB_HOST: db
+            DB_PORT: 5432
+        command: ["alembic", "upgrade", "head"]
+        depends_on:
+            db:
+                condition: service_healthy
+
+    app:
+        build: .
+        image: tennis-scoreboard:latest
+        container_name: tennis-scoreboard-app
+        restart: unless-stopped
+        env_file:
+            - .env
+        environment:
+            DB_HOST: db
+            DB_PORT: 5432
+            BACKEND_PORT: ${BACKEND_PORT:-8080}
+        ports:
+            - "${BACKEND_PORT:-8080}:${BACKEND_PORT:-8080}"
+        depends_on:
+            db:
+                condition: service_healthy
+            migrations:
+                condition: service_completed_successfully
 
 volumes:
-  postgres_data:
-
+    postgres_data:

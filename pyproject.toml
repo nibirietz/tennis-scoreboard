@@ -2,6 +2,7 @@
 name = "tennis-scoreboard"
 version = "0.1.0"
 description = "Add your description here"
+readme = "README.md"
 authors = [{ name = "nibirietz", email = "nibirietz@gmail.com" }]
 requires-python = ">=3.14"
 dependencies = [

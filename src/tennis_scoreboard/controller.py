@@ -62,7 +62,7 @@ def register_routers(
     def match_score(uuid: str) -> HTMLResponse:
         try:
             match = service.get_match(UUID(uuid))
-        except MatchNotFound as e:
+        except (MatchNotFound, MatchNotActive) as e:
             raise HTTPError(str(e), HTTPStatus.NOT_FOUND)
         is_active = service.match_is_active(UUID(uuid))
         html = render_template(
@@ -97,6 +97,12 @@ def register_routers(
         parsed_filter_by_player_name = (
             None if filter_by_player_name == "" else filter_by_player_name.strip()
         )
+        if page <= 0:
+            raise HTTPError(
+                "Page number must be positive integer",
+                HTTPStatus.BAD_REQUEST,
+                "matches.html",
+            )
         page_response = service.get_matches(page, parsed_filter_by_player_name)
         html = render_template(
             "matches.html",

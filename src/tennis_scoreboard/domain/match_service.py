@@ -50,7 +50,9 @@ class MatchService:
                 repository = SQLAlchemyRepository(session)
                 match = repository.get_match_by_uuid(uuid)
                 if match is None:
-                    raise MatchNotActive("Match doesn't exist.")
+                    raise MatchNotFound("Match doesn't exist")
+                if match.winner is None:
+                    raise MatchNotActive("Match does not active")
                 return MatchMapper.match_to_response(match)
         return MatchMapper.match_to_response(match)
 
@@ -61,7 +63,7 @@ class MatchService:
                 repository = SQLAlchemyRepository(session)
                 if repository.get_match_by_uuid(uuid) is None:
                     raise MatchNotFound("Match is not found.")
-            raise MatchNotActive("Match is not active.")
+            raise MatchNotActive("Match does not active")
         if player_side == Side.FIRST:
             player = match.player1
         elif player_side == Side.SECOND:

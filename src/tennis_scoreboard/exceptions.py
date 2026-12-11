@@ -20,3 +20,7 @@ class MatchNotFound(Exception):
 
 class StringLengthExceeded(Exception):
     pass
+
+
+class MatchInvalidUUID(Exception):
+    pass

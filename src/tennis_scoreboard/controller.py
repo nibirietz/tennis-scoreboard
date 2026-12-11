@@ -4,11 +4,13 @@ from jinja2 import Environment
 
 from tennis_scoreboard.domain.match_service import MatchService
 from tennis_scoreboard.domain.models import Side
+from tennis_scoreboard.dto import NewMatchDTO
 from tennis_scoreboard.exceptions import (
     IdenticalPlayers,
     MatchAlreadyExists,
     MatchNotActive,
     MatchNotFound,
+    StringLengthExceeded,
 )
 from wsgi import HTMLResponse, RedirectResponse, Router
 from wsgi.exceptions import HTTPError
@@ -39,22 +41,15 @@ def register_routers(
         player1_name: str, player2_name: str
     ) -> HTMLResponse | RedirectResponse:
         uuid = uuid4()
-        parsed_player1_name = player1_name.strip()
-        parsed_player2_name = player2_name.strip()
-        for name in (parsed_player1_name, parsed_player2_name):
-            if name == "" or len(name) > 30 or len(name) < 2:
-                html = render_template(
-                    "new-match.html",
-                    error="Unavailable name: name must contain 2 to 30 symbols.",
-                )
-                response = HTMLResponse(html, HTTPStatus.BAD_REQUEST)
-                return response
         try:
-            service.new_match(uuid, parsed_player1_name, parsed_player2_name)
+            new_match_data = NewMatchDTO(uuid, player1_name, player2_name)
+            service.new_match(new_match_data)
         except MatchAlreadyExists as e:
             raise HTTPError(str(e), HTTPStatus.CONFLICT, "new-match.html")
         except IdenticalPlayers as e:
             raise HTTPError(str(e), HTTPStatus.CONFLICT, "new-match.html")
+        except StringLengthExceeded as e:
+            raise HTTPError(str(e), HTTPStatus.BAD_REQUEST, "new-match.html")
 
         return RedirectResponse(f"/match-score?uuid={uuid}")
 

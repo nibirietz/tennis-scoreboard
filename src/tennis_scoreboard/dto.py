@@ -1,4 +1,7 @@
 from dataclasses import dataclass
+from uuid import UUID
+
+from tennis_scoreboard.exceptions import MatchInvalidUUID, StringLengthExceeded
 
 
 @dataclass(frozen=True)
@@ -24,3 +27,25 @@ class MatchesPageResponse:
     matches: list[MatchResponse]
     prev_page: int | None
     next_page: int | None
+
+
+@dataclass(frozen=True)
+class NewMatchDTO:
+    uuid: UUID
+    player1_name: str
+    player2_name: str
+
+    def __post_init__(self):
+        for name in (self.player1_name, self.player2_name):
+            if name == "" or len(name) > 30 or len(name) < 2:
+                raise StringLengthExceeded(
+                    "Player name must be contains from 2 to 30 symbols"
+                )
+
+    @classmethod
+    def new(cls, uuid: UUID, player1_name: str, player2_name: str) -> NewMatchDTO:
+        return cls(
+            uuid=uuid,
+            player1_name=player1_name.strip(),
+            player2_name=player2_name.strip(),
+        )

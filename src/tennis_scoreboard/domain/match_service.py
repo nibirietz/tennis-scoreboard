@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 from tennis_scoreboard import mapper
 from tennis_scoreboard.database.match_repository import SQLAlchemyRepository
 from tennis_scoreboard.domain.models import Match, Side
-from tennis_scoreboard.dto import MatchesPageResponse, MatchResponse
+from tennis_scoreboard.dto import MatchesPageResponse, MatchResponse, NewMatchDTO
 from tennis_scoreboard.exceptions import (
     MatchAlreadyExists,
     MatchNotActive,
@@ -24,20 +24,20 @@ class MatchService:
         self.session_factory: SessionFactory = session_factory
         self.active_matches: dict[UUID, Match] = {}
 
-    def new_match(self, uuid: UUID, player1_name: str, player2_name: str) -> None:
+    def new_match(self, new_match_data: NewMatchDTO) -> None:
         try:
             with self.session_factory() as session:
                 repository = SQLAlchemyRepository(session)
-                player1 = repository.get_player(player1_name)
+                player1 = repository.get_player(new_match_data.player1_name)
                 if player1 is None:
-                    player1 = repository.create_player(player1_name)
-                player2 = repository.get_player(player2_name)
+                    player1 = repository.create_player(new_match_data.player1_name)
+                player2 = repository.get_player(new_match_data.player2_name)
                 if player2 is None:
-                    player2 = repository.create_player(player2_name)
-                match = Match.new(uuid, player1, player2)
+                    player2 = repository.create_player(new_match_data.player2_name)
+                match = Match.new(new_match_data.uuid, player1, player2)
                 repository.create_match(match)
                 session.commit()
-                self.active_matches[uuid] = match
+                self.active_matches[new_match_data.uuid] = match
         except IntegrityError:
             raise MatchAlreadyExists("Match already exists.")
         except DataError:

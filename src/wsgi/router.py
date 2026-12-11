@@ -1,4 +1,6 @@
+import inspect
 from collections.abc import Callable
+from inspect import signature
 from typing import ParamSpec, get_origin, get_type_hints
 
 from wsgi.exceptions import InvalidArgumentType, RouterException
@@ -50,14 +52,19 @@ class Router:
 
         return wrapper
 
-    def is_hints_in_arguments(
-        self, hints: dict[str, object], **kwargs: list[str]
+    def is_valid_arguments(
+        self,
+        func: Callable[F_Spec, object],
+        **kwargs: list[str],
     ) -> bool:
-        for hint in hints:
-            if hint == "return":
-                continue
-            if hint not in kwargs:
+        sig = signature(func)
+        for parameter in sig.parameters.values():
+            if (
+                parameter.name not in kwargs
+                and parameter.default is inspect.Parameter.empty
+            ):
                 return False
+
         return True
 
     def parse_kwargs(
@@ -65,7 +72,7 @@ class Router:
     ) -> dict[str, object]:
         hints = get_type_hints(func)
         parsed_kwargs: dict[str, object] = {}
-        if not self.is_hints_in_arguments(hints, **kwargs):
+        if not self.is_valid_arguments(func, **kwargs):
             raise RouterException("Missing argument")
         for key, value in kwargs.items():
             if key not in hints:

@@ -107,7 +107,7 @@ class Application:
                 return self.send_response(start_response, error_response)
             return self.send_response(start_response, response)
         except HTTPError as exception:
-            print(exception, exception.message)
+            print(exception, exception.message, str(exception))
             response = self.create_error_response(
                 exception.template, exception.message, exception.status_code
             )

@@ -6,8 +6,8 @@ from sqlalchemy import Engine, create_engine
 from sqlalchemy.orm import Session, sessionmaker
 from testcontainers.community.postgres import PostgresContainer
 
+from tennis_scoreboard.database.orm_models import Base
 from tennis_scoreboard.domain.match_service import MatchService, SessionFactory
-from tennis_scoreboard.repository.orm_models import Base
 
 
 @pytest.fixture(scope="session")

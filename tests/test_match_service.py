@@ -2,6 +2,7 @@ from uuid import UUID, uuid4
 
 import pytest
 
+from tennis_scoreboard.database.match_repository import SQLAlchemyRepository
 from tennis_scoreboard.domain.match_service import MatchService
 from tennis_scoreboard.domain.models import Score, Side
 from tennis_scoreboard.exceptions import (
@@ -10,7 +11,6 @@ from tennis_scoreboard.exceptions import (
     MatchNotFound,
     StringLengthExceeded,
 )
-from tennis_scoreboard.repository.repository import SQLAlchemyRepository
 
 
 @pytest.fixture

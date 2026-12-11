@@ -5,6 +5,8 @@ from uuid import UUID
 from sqlalchemy.exc import DataError, IntegrityError
 from sqlalchemy.orm import Session
 
+from tennis_scoreboard import mapper
+from tennis_scoreboard.database.match_repository import SQLAlchemyRepository
 from tennis_scoreboard.domain.models import Match, Side
 from tennis_scoreboard.dto import MatchesPageResponse, MatchResponse
 from tennis_scoreboard.exceptions import (
@@ -13,8 +15,6 @@ from tennis_scoreboard.exceptions import (
     MatchNotFound,
     StringLengthExceeded,
 )
-from tennis_scoreboard.mapper import MatchMapper
-from tennis_scoreboard.repository.repository import SQLAlchemyRepository
 
 SessionFactory = Callable[[], AbstractContextManager[Session]]
 
@@ -53,8 +53,8 @@ class MatchService:
                     raise MatchNotFound("Match doesn't exist")
                 if match.winner is None:
                     raise MatchNotActive("Match does not active")
-                return MatchMapper.match_to_response(match)
-        return MatchMapper.match_to_response(match)
+                return mapper.match_to_response(match)
+        return mapper.match_to_response(match)
 
     def add_point(self, uuid: UUID, player_side: Side) -> MatchResponse:
         match = self.active_matches.get(uuid, None)
@@ -76,7 +76,7 @@ class MatchService:
                 repository.update_match_score(match)
                 session.commit()
                 match = self.active_matches.pop(uuid)
-        return MatchMapper.match_to_response(match)
+        return mapper.match_to_response(match)
 
     def get_matches(self, page: int, filtered_by: str | None) -> MatchesPageResponse:
         with self.session_factory() as session:
@@ -90,9 +90,7 @@ class MatchService:
 
             matches = matches[:limit]
 
-            matches_response = [
-                MatchMapper.match_to_response(match) for match in matches
-            ]
+            matches_response = [mapper.match_to_response(match) for match in matches]
 
             return MatchesPageResponse(matches_response, prev_page, next_page)
 

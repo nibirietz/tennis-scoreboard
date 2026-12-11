@@ -66,7 +66,10 @@ class Score:
         return self._set_games[Side.FIRST] == self._set_games[Side.SECOND] == 6
 
     def _is_winning_tie_break(self, side: Side) -> bool:
-        return self._game_points[side] == 7
+        return (
+            self._game_points[side] >= 7
+            and self._game_points[side.opponent] - self._game_points[side] >= 2
+        )
 
     def add_point(self, side: Side) -> None:
         self._game_points[side] += 1

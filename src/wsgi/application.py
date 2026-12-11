@@ -73,7 +73,7 @@ class Application:
         return response
 
     def get_params(self, environ: dict[str, object]) -> dict[str, list[object]]:
-        content_length = int(environ.get("CONTENT_LENGTH", 0))
+        content_length = int(environ.get("CONTENT_LENGTH") or 0)
         post_body = environ.get("wsgi.input", "").read(content_length).decode("utf-8")
         form_data = parse_qs(post_body)
         return form_data

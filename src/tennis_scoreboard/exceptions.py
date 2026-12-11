@@ -10,7 +10,7 @@ class MatchAlreadyExists(Exception):
     pass
 
 
-class MatchNonExists(Exception):
+class MatchIsNotActive(Exception):
     pass
 
 

@@ -9,7 +9,7 @@ from tennis_scoreboard.domain.models import Match, Side
 from tennis_scoreboard.dto import MatchesPageResponse, MatchResponse
 from tennis_scoreboard.exceptions import (
     MatchAlreadyExists,
-    MatchNonExists,
+    MatchIsNotActive,
     StringLengthExceeded,
 )
 from tennis_scoreboard.mapper import MatchMapper
@@ -42,33 +42,32 @@ class MatchService:
         except DataError:
             raise StringLengthExceeded("String length exceeded.")
 
-    def get_match(self, uuid: UUID) -> MatchResponse | None:
+    def get_match(self, uuid: UUID) -> MatchResponse:
         match = self.active_matches.get(uuid, None)
         if match is None:
             with self.session_factory() as session:
                 repository = SQLAlchemyRepository(session)
                 match = repository.get_match_by_uuid(uuid)
                 if match is None:
-                    raise MatchNonExists("Match doesn't exist.")
+                    raise MatchIsNotActive("Match doesn't exist.")
                 return MatchMapper.match_to_response(match)
         return MatchMapper.match_to_response(match)
 
     def add_point(self, uuid: UUID, player_side: Side) -> MatchResponse:
         match = self.active_matches.get(uuid, None)
         if match is None:
-            raise MatchNonExists("Match doesn't exist.")
+            raise MatchIsNotActive("Match is not active.")
         if player_side == Side.FIRST:
             player = match.player1
         elif player_side == Side.SECOND:
             player = match.player2
         match.add_point(player)
         self.active_matches[uuid] = match
-        if not match.winner is None:
-            with self.session_factory() as session:
-                repository = SQLAlchemyRepository(session)
-                repository.update_match_score(match)
-                session.commit()
-                match = self.active_matches.pop(uuid)
+        with self.session_factory() as session:
+            repository = SQLAlchemyRepository(session)
+            repository.update_match_score(match)
+            session.commit()
+            match = self.active_matches.pop(uuid)
         return MatchMapper.match_to_response(match)
 
     def get_matches(self, page: int, filtered_by: str | None) -> MatchesPageResponse:

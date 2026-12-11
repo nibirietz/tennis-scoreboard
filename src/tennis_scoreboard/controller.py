@@ -7,7 +7,8 @@ from tennis_scoreboard.domain.models import Side
 from tennis_scoreboard.exceptions import (
     IdenticalPlayers,
     MatchAlreadyExists,
-    MatchIsNotActive,
+    MatchNotActive,
+    MatchNotFound,
 )
 from wsgi import HTMLResponse, RedirectResponse, Router
 from wsgi.exceptions import HTTPError
@@ -61,7 +62,7 @@ def register_routers(
     def match_score(uuid: str) -> HTMLResponse:
         try:
             match = service.get_match(UUID(uuid))
-        except MatchIsNotActive as e:
+        except MatchNotFound as e:
             raise HTTPError(str(e), HTTPStatus.NOT_FOUND)
         is_active = service.match_is_active(UUID(uuid))
         html = render_template(
@@ -78,7 +79,10 @@ def register_routers(
             player_side = Side.SECOND
         else:
             return RedirectResponse(f"/match?uuid={uuid}")
-        match = service.add_point(UUID(uuid), player_side)
+        try:
+            match = service.add_point(UUID(uuid), player_side)
+        except (MatchNotFound, MatchNotActive) as e:
+            raise HTTPError(str(e), HTTPStatus.NOT_FOUND)
         is_active = service.match_is_active(UUID(uuid))
         html = render_template(
             "partial-match-score.html", match=match, uuid=uuid, is_active=is_active

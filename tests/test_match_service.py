@@ -1,14 +1,12 @@
 from uuid import UUID, uuid4
 
 import pytest
-from sqlalchemy.orm import Session
 
 from tennis_scoreboard.domain.match_service import MatchService
 from tennis_scoreboard.domain.models import Match, Score, Side
-from tennis_scoreboard.dto import MatchResponse
 from tennis_scoreboard.exceptions import (
     MatchAlreadyExists,
-    MatchIsNotActive,
+    MatchNotActive,
     StringLengthExceeded,
 )
 from tennis_scoreboard.repository.repository import SQLAlchemyRepository
@@ -23,19 +21,25 @@ def default_match_id(match_service: MatchService) -> UUID:
     return uuid
 
 
-def set_win_score(match_service: MatchService, uuid: UUID) -> None:
+def set_score(match_service: MatchService, uuid: UUID, score: Score) -> None:
     with match_service.session_factory() as session:
         match_repository = SQLAlchemyRepository(session)
         match = match_repository.get_match_by_uuid(uuid)
         if match is not None:
-            match.score = Score([0, 0], [0, 0], [2, 1])
+            match.score = score
             match_repository.update_match_score(match)
-            match_service.active_matches.pop(uuid)
+            match_service.active_matches[uuid] = match
+
+
+def set_win_score(match_service: MatchService, uuid: UUID) -> None:
+    score = Score([0, 0], [0, 0], [2, 1])
+    set_score(match_service, uuid, score)
+    match_service.active_matches.pop(uuid)
 
 
 def test_get_unknown_match(match_service: MatchService) -> None:
     uuid = uuid4()
-    with pytest.raises(MatchIsNotActive):
+    with pytest.raises(MatchNotActive):
         match = match_service.get_match(uuid)
 
 
@@ -48,6 +52,7 @@ def test_get_finished_match(
     assert match.player1_name == "Alex"
     assert match.player2_name == "Michael"
     assert match.winner_name == "Alex"
+    assert not match_service.match_is_active(default_match_id)
 
 
 def test_create_match_with_exists_players(match_service: MatchService) -> None:
@@ -107,6 +112,7 @@ def test_add_point_first_player(
     assert match is not None
     assert match.score.player1_points == "15"
     assert match.score.player2_points == "0"
+    assert match_service.match_is_active(default_match_id)
 
 
 def test_add_point_second_player(
@@ -124,8 +130,22 @@ def test_add_point_finished_match(
     default_match_id: UUID,
 ) -> None:
     set_win_score(match_service, default_match_id)
-    with pytest.raises(MatchIsNotActive):
+    with pytest.raises(MatchNotActive):
         match_response = match_service.add_point(default_match_id, Side.FIRST)
+
+
+def test_add_point_finish_match(
+    match_service: MatchService, default_match_id: UUID
+) -> None:
+    score = Score([4, 0], [5, 0], [1, 0])
+    set_score(match_service, default_match_id, score)
+    match_response = match_service.add_point(default_match_id, Side.FIRST)
+    assert match_response.winner_name == "Alex"
+    assert default_match_id not in match_service.active_matches
+    match = match_service.get_match(default_match_id)
+    assert match is not None
+    assert match.winner_name == "Alex"
+    assert not match_service.match_is_active(default_match_id)
 
 
 def test_get_active_matches_without_filter_return_empty_list(

@@ -88,7 +88,7 @@ class Router:
                 raise InvalidArgumentType("Invalid argument type")
         return parsed_kwargs
 
-    def handle(self, path: str, method: str, **kwargs: list[object]) -> Response | None:
+    def handle(self, path: str, method: str, **kwargs: list[str]) -> Response | None:
         for route in self.routes:
             if route.path == path and route.method == method:
                 params = self.parse_kwargs(route.func, **kwargs)

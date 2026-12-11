@@ -1,3 +1,4 @@
+from collections.abc import Generator
 from contextlib import contextmanager
 from os import getenv
 from pathlib import Path
@@ -21,11 +22,7 @@ templates = Environment(
 )
 
 
-def main(app, server_port):
-    serve(app, host="0.0.0.0", port=server_port)
-
-
-if __name__ == "__main__":
+def main() -> None:
     load_dotenv()
     server_port = getenv("BACKEND_PORT")
     router = Router()
@@ -43,7 +40,7 @@ if __name__ == "__main__":
     SessionLocal = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
 
     @contextmanager
-    def get_session():
+    def get_session() -> Generator[Session]:
         session: Session = SessionLocal()
         try:
             yield session
@@ -57,5 +54,8 @@ if __name__ == "__main__":
     register_routers(router, service, templates)
     app = Application(router, BASE_DIR / "static", BASE_DIR / "templates")
     app = WhiteNoise(app, root=BASE_DIR / "static/", prefix="static/", max_age=31536000)
+    serve(app, host="0.0.0.0", port=server_port)
 
-    main(app, server_port)
+
+if __name__ == "__main__":
+    main()

@@ -6,7 +6,7 @@ from urllib.parse import parse_qs
 
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 
-from wsgi.exceptions import HTTPError, RouterException
+from wsgi.exceptions import HTTPError, RouteNotFound, RouterException
 from wsgi.response import HTMLResponse, Response
 from wsgi.router import Router
 from wsgi.status_codes import HTTPStatus
@@ -114,6 +114,12 @@ class Application:
                 exception.template, exception.message, exception.status_code
             )
             return self.send_response(start_response, response)
+        except RouteNotFound as exception:
+            response = self.create_error_response(
+                "error.html", "Not found", HTTPStatus.NOT_FOUND
+            )
+            return self.send_response(start_response, response)
+
         except RouterException as exception:
             print(exception, str(exception))
             response = self.create_error_response(

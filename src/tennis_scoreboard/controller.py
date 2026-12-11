@@ -56,14 +56,16 @@ def register_routers(
         except IdenticalPlayers as e:
             raise HTTPError(str(e), HTTPStatus.CONFLICT, "new-match.html")
 
-        return RedirectResponse(f"/match?uuid={uuid}")
+        return RedirectResponse(f"/match-score?uuid={uuid}")
 
-    @router.get("/match")
+    @router.get("/match-score")
     def match_score(uuid: str) -> HTMLResponse:
         try:
             match = service.get_match(UUID(uuid))
         except (MatchNotFound, MatchNotActive) as e:
             raise HTTPError(str(e), HTTPStatus.NOT_FOUND)
+        except ValueError:
+            raise HTTPError("UUID is not valid", HTTPStatus.NOT_FOUND)
         is_active = service.match_is_active(UUID(uuid))
         html = render_template(
             "match-score.html", match=match, uuid=uuid, is_active=is_active
@@ -71,18 +73,20 @@ def register_routers(
         response = HTMLResponse(html, HTTPStatus.OK)
         return response
 
-    @router.post("/match")
+    @router.post("/match-score")
     def add_point(uuid: str, player_number: int) -> HTMLResponse | RedirectResponse:
         if player_number == 1:
             player_side = Side.FIRST
         elif player_number == 2:
             player_side = Side.SECOND
         else:
-            return RedirectResponse(f"/match?uuid={uuid}")
+            return RedirectResponse(f"/match-score?uuid={uuid}")
         try:
             match = service.add_point(UUID(uuid), player_side)
         except (MatchNotFound, MatchNotActive) as e:
             raise HTTPError(str(e), HTTPStatus.NOT_FOUND)
+        except ValueError:
+            raise HTTPError("UUID is not valid", HTTPStatus.NOT_FOUND)
         is_active = service.match_is_active(UUID(uuid))
         html = render_template(
             "partial-match-score.html", match=match, uuid=uuid, is_active=is_active

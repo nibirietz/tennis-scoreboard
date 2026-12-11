@@ -3,7 +3,7 @@ from collections.abc import Callable
 from inspect import signature
 from typing import ParamSpec, get_origin, get_type_hints
 
-from wsgi.exceptions import InvalidArgumentType, RouterException
+from wsgi.exceptions import InvalidArgumentType, RouteNotFound, RouterException
 from wsgi.response import Response
 
 F_Spec = ParamSpec("F_Spec")
@@ -97,7 +97,7 @@ class Router:
         for route in self.routes:
             if route.path == path and route.method == method:
                 return route
-        raise RouterException("Unknown function.")
+        raise RouteNotFound("Unknown function.")
 
     def handle(self, route: APIRoute, **kwargs: list[str]) -> Response | None:
         parsed_kwargs = self.parse_kwargs(route, **kwargs)

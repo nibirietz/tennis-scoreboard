@@ -15,5 +15,9 @@ class RouterException(Exception):
     pass
 
 
+class RouteNotFound(Exception):
+    pass
+
+
 class InvalidArgumentType(RouterException):
     pass

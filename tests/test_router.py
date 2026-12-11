@@ -1,7 +1,7 @@
 import pytest
 
 from wsgi import Response, Router
-from wsgi.exceptions import InvalidArgumentType, RouterException
+from wsgi.exceptions import InvalidArgumentType, RouteNotFound
 from wsgi.status_codes import HTTPStatus
 
 
@@ -60,7 +60,7 @@ def test_unknown_function() -> None:
     def handler() -> Response:
         return Response(b"Ok", HTTPStatus.OK, None)
 
-    with pytest.raises(RouterException):
+    with pytest.raises(RouteNotFound):
         router.find_route("/unknown", "GET")
 
 

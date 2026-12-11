@@ -114,7 +114,7 @@ class Application:
                 exception.template, exception.message, exception.status_code
             )
             return self.send_response(start_response, response)
-        except RouteNotFound as exception:
+        except RouteNotFound:
             response = self.create_error_response(
                 "error.html", "Not found", HTTPStatus.NOT_FOUND
             )

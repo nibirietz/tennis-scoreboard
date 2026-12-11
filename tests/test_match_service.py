@@ -7,6 +7,7 @@ from tennis_scoreboard.domain.models import Score, Side
 from tennis_scoreboard.exceptions import (
     MatchAlreadyExists,
     MatchNotActive,
+    MatchNotFound,
     StringLengthExceeded,
 )
 from tennis_scoreboard.repository.repository import SQLAlchemyRepository
@@ -39,7 +40,7 @@ def set_win_score(match_service: MatchService, uuid: UUID) -> None:
 
 def test_get_unknown_match(match_service: MatchService) -> None:
     uuid = uuid4()
-    with pytest.raises(MatchNotActive):
+    with pytest.raises(MatchNotFound):
         match = match_service.get_match(uuid)
 
 

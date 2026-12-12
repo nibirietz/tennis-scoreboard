@@ -9,6 +9,9 @@
 - PostgreSQL (18) - СУБД
 - SQLAlchemy (2.1.8) - ORM
 - Waitress (3.0.2) - WSGI-сервер
+- Docker
+- Nginx
+- Alembic
 
 ## Возможности
 
@@ -22,15 +25,15 @@
 ## Структура
 
 ```
-├── alembic/
+├── alembic/ # Миграции
 ├── nginx/
 ├── src/
-│   ├── tennis_scoreboard/
-│   │   ├── database/
-│   │   ├── domain/
-│   │   ├── static/
-│   │   └── templates/
-│   └── wsgi/
+│   ├── tennis_scoreboard/ # Приложение
+│   │   ├── database/ # Работа с БД
+│   │   ├── domain/ # Домен: модель и сервис
+│   │   ├── static/ # Статические файлы для фронтенда
+│   │   └── templates/ # HTML-шаблоны
+│   └── wsgi/ # Микрофреймворк
 └── tests/
 ```
 

@@ -1,7 +1,12 @@
 from dataclasses import dataclass
 from uuid import UUID
 
-from tennis_scoreboard.exceptions import MatchInvalidUUID, StringLengthExceeded
+from tennis_scoreboard.domain.models import Side
+from tennis_scoreboard.exceptions import (
+    MatchInvalidUUID,
+    MatchUnknownPlayer,
+    StringLengthExceeded,
+)
 
 
 @dataclass(frozen=True)
@@ -48,4 +53,27 @@ class NewMatchDTO:
             uuid=uuid,
             player1_name=player1_name.strip(),
             player2_name=player2_name.strip(),
+        )
+
+
+@dataclass(frozen=True)
+class AddPointDTO:
+    uuid: UUID
+    side: Side
+
+    @classmethod
+    def new(cls, raw_uuid: str, raw_side: int):
+        if raw_side == 1:
+            side = Side.FIRST
+        elif raw_side == 2:
+            side = Side.SECOND
+        else:
+            raise MatchUnknownPlayer("Unknown player side")
+        try:
+            uuid = UUID(raw_uuid)
+        except ValueError:
+            raise MatchInvalidUUID("Invalid UUID")
+        return cls(
+            uuid=uuid,
+            side=side,
         )

@@ -8,7 +8,12 @@ from sqlalchemy.orm import Session
 from tennis_scoreboard import mapper
 from tennis_scoreboard.database.match_repository import SQLAlchemyRepository
 from tennis_scoreboard.domain.models import Match, Side
-from tennis_scoreboard.dto import MatchesPageResponse, MatchResponse, NewMatchDTO
+from tennis_scoreboard.dto import (
+    AddPointDTO,
+    MatchesPageResponse,
+    MatchResponse,
+    NewMatchDTO,
+)
 from tennis_scoreboard.exceptions import (
     MatchAlreadyExists,
     MatchNotActive,
@@ -56,26 +61,26 @@ class MatchService:
                 return mapper.match_to_response(match)
         return mapper.match_to_response(match)
 
-    def add_point(self, uuid: UUID, player_side: Side) -> MatchResponse:
-        match = self.active_matches.get(uuid, None)
+    def add_point(self, add_point_data: AddPointDTO) -> MatchResponse:
+        match = self.active_matches.get(add_point_data.uuid, None)
         if match is None:
             with self.session_factory() as session:
                 repository = SQLAlchemyRepository(session)
-                if repository.get_match_by_uuid(uuid) is None:
+                if repository.get_match_by_uuid(add_point_data.uuid) is None:
                     raise MatchNotFound("Match is not found.")
             raise MatchNotActive("Match does not active")
-        if player_side == Side.FIRST:
+        if add_point_data.side == Side.FIRST:
             player = match.player1
-        elif player_side == Side.SECOND:
+        elif add_point_data.side == Side.SECOND:
             player = match.player2
         match.add_point(player)
-        self.active_matches[uuid] = match
+        self.active_matches[add_point_data.uuid] = match
         if match.winner is not None:
             with self.session_factory() as session:
                 repository = SQLAlchemyRepository(session)
                 repository.update_match_score(match)
                 session.commit()
-                match = self.active_matches.pop(uuid)
+                match = self.active_matches.pop(add_point_data.uuid)
         return mapper.match_to_response(match)
 
     def get_matches(self, page: int, filtered_by: str | None) -> MatchesPageResponse:

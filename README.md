@@ -21,11 +21,38 @@
 
 ## Структура
 
-## Запуск
+```
+├── alembic/
+├── nginx/
+├── src/
+│   ├── tennis_scoreboard/
+│   │   ├── database/
+│   │   ├── domain/
+│   │   ├── static/
+│   │   └── templates/
+│   └── wsgi/
+└── tests/
+```
 
-Для установки требуется Docker + Compose.
+## Запуск (через Docker)
+
+Склонируйте репозиторий
 
 ```bash
-# Запуск билдом
+git clone https://github.com/nibirietz/tennis-scoreboard.git
+```
+
+Первым делом задайте переменные окружения
+
+```bash
+cp .env.example .env
+
+# Откройте через любой редактор и задайте свои переменные
+nano .env
+```
+
+Дальше забилдите проект и запустите его
+
+```bash
 docker compose up -d --build
 ```

@@ -3,7 +3,6 @@ from uuid import UUID, uuid4
 from jinja2 import Environment
 
 from tennis_scoreboard.domain.match_service import MatchService
-from tennis_scoreboard.domain.models import Side
 from tennis_scoreboard.dto import AddPointDTO, GetMatchesDTO, NewMatchDTO
 from tennis_scoreboard.exceptions import (
     IdenticalPlayers,
@@ -92,7 +91,7 @@ def register_routers(
     ) -> HTMLResponse:
         try:
             page_response = service.get_matches(
-                GetMatchesDTO(page, filter_by_player_name)
+                GetMatchesDTO.new(page, filter_by_player_name)
             )
         except InvalidPage as e:
             raise HTTPError(str(e), HTTPStatus.NOT_FOUND)

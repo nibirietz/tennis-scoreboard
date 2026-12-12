@@ -96,9 +96,11 @@ class Application:
             elif method == "POST":
                 params = query_params | self.get_params(environ)
             else:
-                template = self.templates.get_template("error.html")
-                body = template.render(error="Method is not allowed.").encode("utf-8")
-                response = HTMLResponse(body, HTTPStatus.METHOD_NOT_ALLOWED)
+                response = self.create_error_response(
+                    "error.html",
+                    "Method is not allowed",
+                    HTTPStatus.METHOD_NOT_ALLOWED,
+                )
                 return self.send_response(start_response, response)
             route = self.router.find_route(path, method)
             response = self.router.handle(route, **params)

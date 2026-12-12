@@ -7,6 +7,7 @@ from tennis_scoreboard.domain.models import Side
 from tennis_scoreboard.dto import AddPointDTO, GetMatchesDTO, NewMatchDTO
 from tennis_scoreboard.exceptions import (
     IdenticalPlayers,
+    InvalidPage,
     MatchAlreadyExists,
     MatchInvalidUUID,
     MatchNotActive,
@@ -89,7 +90,12 @@ def register_routers(
     def get_matches_page(
         page: int = 1, filter_by_player_name: str = ""
     ) -> HTMLResponse:
-        page_response = service.get_matches(GetMatchesDTO(page, filter_by_player_name))
+        try:
+            page_response = service.get_matches(
+                GetMatchesDTO(page, filter_by_player_name)
+            )
+        except InvalidPage as e:
+            raise HTTPError(str(e), HTTPStatus.NOT_FOUND)
         html = render_template(
             "matches.html",
             matches=page_response.matches,

@@ -10,6 +10,7 @@ from tennis_scoreboard.database.match_repository import SQLAlchemyRepository
 from tennis_scoreboard.domain.models import Match, Side
 from tennis_scoreboard.dto import (
     AddPointDTO,
+    GetMatchesDTO,
     MatchesPageResponse,
     MatchResponse,
     NewMatchDTO,
@@ -83,7 +84,9 @@ class MatchService:
                 match = self.active_matches.pop(add_point_data.uuid)
         return mapper.match_to_response(match)
 
-    def get_matches(self, page: int, filtered_by: str | None) -> MatchesPageResponse:
+    def get_matches(self, get_matches_data: GetMatchesDTO) -> MatchesPageResponse:
+        page = get_matches_data.page
+        filtered_by = get_matches_data.filter_by_name
         with self.session_factory() as session:
             repository = SQLAlchemyRepository(session)
             limit = 5

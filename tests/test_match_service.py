@@ -5,7 +5,7 @@ import pytest
 from tennis_scoreboard.database.match_repository import SQLAlchemyRepository
 from tennis_scoreboard.domain.match_service import MatchService
 from tennis_scoreboard.domain.models import Score, Side
-from tennis_scoreboard.dto import AddPointDTO, NewMatchDTO
+from tennis_scoreboard.dto import AddPointDTO, GetMatchesDTO, NewMatchDTO
 from tennis_scoreboard.exceptions import (
     MatchAlreadyExists,
     MatchNotActive,
@@ -163,7 +163,7 @@ def test_get_active_matches_without_filter_return_empty_list(
     match_service.new_match(NewMatchDTO(uuid, player1_name, player2_name))
     match1_response = match_service.get_match(default_match_id)
     match2_response = match_service.get_match(uuid)
-    page = match_service.get_matches(1, None)
+    page = match_service.get_matches(GetMatchesDTO(1, None))
     assert len(page.matches) == 0
     assert match1_response not in page.matches
     assert match2_response not in page.matches
@@ -181,7 +181,7 @@ def test_get_finished_matches_without_filter_return_list(
     match1_response = match_service.get_match(default_match_id)
     match2_response = match_service.get_match(uuid)
 
-    page = match_service.get_matches(1, None)
+    page = match_service.get_matches(GetMatchesDTO(1, None))
 
     assert len(page.matches) == 2
     assert match1_response in page.matches
@@ -200,7 +200,7 @@ def test_get_finished_matches_with_filter_return_list(
     match1_response = match_service.get_match(default_match_id)
     match2_response = match_service.get_match(uuid)
 
-    page = match_service.get_matches(1, "Anton")
+    page = match_service.get_matches(GetMatchesDTO(1, "Anton"))
 
     assert len(page.matches) == 1
     assert match1_response not in page.matches

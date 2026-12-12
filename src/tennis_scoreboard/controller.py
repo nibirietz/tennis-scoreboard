@@ -4,12 +4,14 @@ from jinja2 import Environment
 
 from tennis_scoreboard.domain.match_service import MatchService
 from tennis_scoreboard.domain.models import Side
-from tennis_scoreboard.dto import NewMatchDTO
+from tennis_scoreboard.dto import AddPointDTO, GetMatchesDTO, NewMatchDTO
 from tennis_scoreboard.exceptions import (
     IdenticalPlayers,
     MatchAlreadyExists,
+    MatchInvalidUUID,
     MatchNotActive,
     MatchNotFound,
+    MatchUnknownPlayer,
     StringLengthExceeded,
 )
 from wsgi import HTMLResponse, RedirectResponse, Router
@@ -42,7 +44,7 @@ def register_routers(
     ) -> HTMLResponse | RedirectResponse:
         uuid = uuid4()
         try:
-            new_match_data = NewMatchDTO(uuid, player1_name, player2_name)
+            new_match_data = NewMatchDTO.new(uuid, player1_name, player2_name)
             service.new_match(new_match_data)
         except MatchAlreadyExists as e:
             raise HTTPError(str(e), HTTPStatus.CONFLICT, "new-match.html")
@@ -70,18 +72,12 @@ def register_routers(
 
     @router.post("/match-score")
     def add_point(uuid: str, player_number: int) -> HTMLResponse | RedirectResponse:
-        if player_number == 1:
-            player_side = Side.FIRST
-        elif player_number == 2:
-            player_side = Side.SECOND
-        else:
-            return RedirectResponse(f"/match-score?uuid={uuid}")
         try:
-            match = service.add_point(UUID(uuid), player_side)
+            match = service.add_point(AddPointDTO.new(uuid, player_number))
         except (MatchNotFound, MatchNotActive) as e:
             raise HTTPError(str(e), HTTPStatus.NOT_FOUND)
-        except ValueError:
-            raise HTTPError("UUID is not valid", HTTPStatus.NOT_FOUND)
+        except (MatchInvalidUUID, MatchUnknownPlayer) as e:
+            raise HTTPError(str(e), HTTPStatus.BAD_REQUEST)
         is_active = service.match_is_active(UUID(uuid))
         html = render_template(
             "partial-match-score.html", match=match, uuid=uuid, is_active=is_active
@@ -93,16 +89,7 @@ def register_routers(
     def get_matches_page(
         page: int = 1, filter_by_player_name: str = ""
     ) -> HTMLResponse:
-        parsed_filter_by_player_name = (
-            None if filter_by_player_name == "" else filter_by_player_name.strip()
-        )
-        if page <= 0:
-            raise HTTPError(
-                "Page number must be positive integer",
-                HTTPStatus.BAD_REQUEST,
-                "matches.html",
-            )
-        page_response = service.get_matches(page, parsed_filter_by_player_name)
+        page_response = service.get_matches(GetMatchesDTO(page, filter_by_player_name))
         html = render_template(
             "matches.html",
             matches=page_response.matches,

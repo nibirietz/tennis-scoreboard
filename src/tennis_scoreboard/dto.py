@@ -3,6 +3,7 @@ from uuid import UUID
 
 from tennis_scoreboard.domain.models import Side
 from tennis_scoreboard.exceptions import (
+    InvalidPage,
     MatchInvalidUUID,
     MatchUnknownPlayer,
     StringLengthExceeded,
@@ -62,7 +63,7 @@ class AddPointDTO:
     side: Side
 
     @classmethod
-    def new(cls, raw_uuid: str, raw_side: int):
+    def new(cls, raw_uuid: str, raw_side: int) -> AddPointDTO:
         if raw_side == 1:
             side = Side.FIRST
         elif raw_side == 2:
@@ -76,4 +77,22 @@ class AddPointDTO:
         return cls(
             uuid=uuid,
             side=side,
+        )
+
+
+@dataclass(frozen=True)
+class GetMatchesDTO:
+    page: int
+    filter_by_name: str | None
+
+    def __post_init__(self):
+        if self.page <= 0:
+            raise InvalidPage("Invalid page")
+
+    @classmethod
+    def new(cls, page: int, filter_by_name: str) -> GetMatchesDTO:
+        filter_by_name = filter_by_name.strip()
+        return cls(
+            page=page,
+            filter_by_name=None if filter_by_name == "" else filter_by_name,
         )

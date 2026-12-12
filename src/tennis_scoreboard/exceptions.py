@@ -24,3 +24,7 @@ class StringLengthExceeded(Exception):
 
 class MatchInvalidUUID(Exception):
     pass
+
+
+class InvalidPage(Exception):
+    pass
